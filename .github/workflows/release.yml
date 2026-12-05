@@ -157,7 +157,7 @@ jobs:
           fi
           gh release create "$tag" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Budget Desk $version" --notes-file RELEASE-NOTES.md --draft
+            --title "$(head -n 1 RELEASE-NOTES.md | cut -c 3-)" --notes-file RELEASE-NOTES.md --draft
           downloaded="$RUNNER_TEMP/budgetdesk-published-download"
           mkdir -p "$downloaded"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$downloaded"

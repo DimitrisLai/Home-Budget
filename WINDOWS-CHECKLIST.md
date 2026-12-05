@@ -17,3 +17,4 @@ Open the new BudgetDesk.exe to check your existing budget. Support/Try-Demo.cmd 
 - [ ] Minimize/restore and resize the dashboard and history view. Lower sections remain visible and page buttons expose all rows.
 
 If something fails, note the step, what you entered and what happened. For launch errors, Start-BudgetDesk.cmd creates a startup report.
+- [ ] In the test budget, leave a transaction unchecked. Verify each editing path and the total record count. Choose **Delete account and all linked records**. Reopen the sandbox and check that all listed records were removed, transfers reversed and payee profiles retained.

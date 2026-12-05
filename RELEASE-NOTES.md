@@ -1,8 +1,9 @@
-# Budget Desk 1.4.0
+# BudgetDesk 2.026 Final
 
-Download **BudgetDesk_v1.4.0_Windows.zip**, extract it and open **BudgetDesk.exe**. Export a JSON backup from your previous version before updating.
+The final Windows edition for 2026 covers everyday accounts, cash, term deposits, recurring bills, savings goals and monthly and yearly reports in English, Greek and Czech.
 
-- **Term deposits** is next to **Accounts & bills**. Set an opening date, maturity, currency and optional item color. Choose a regular account to fund the deposit, or enter an existing deposit balance.
-- Record transfers into a deposit and partial or full returns, including an actual early withdrawal. Maturity changes the status. Manually record the return when the funds reach your account.
-- The first tab and the new tab show the combined balance. Transferring 4,000 CZK from a 10,000 CZK account leaves 6,000 CZK in the account, 4,000 CZK in the deposit and 10,000 CZK overall. Principal transfers appear in history and CSV and are excluded from income and spending.
-- The three offline PDF and HTML manuals include a worked example. Existing budgets open with their records intact and an empty deposit list. The test checklist, future ideas and Windows verification results are in **Support**.
+Open an account card and choose **Delete account** to review the opening balance and every linked transaction, recurring payment, plan and template. Each row shows where to find the original item. Close the review to handle records individually, or choose **Delete account and all linked records**. The checkboxes mark your progress. Removing a transfer reverses its effect on the other account. Payee profiles keep their names and lose only the default account.
+
+**Upgrade:** export a JSON backup, close the old app, extract the ZIP into a new folder and open **BudgetDesk.exe**. The new edition reads the same budget. Open **Support/Test-Sandbox.cmd** for a separate test budget. The ZIP includes the three illustrated manuals, Windows test results and file checksums.
+
+The release tag and Windows file version use 2.26.0. A further major update in 2027 will depend on experience with this edition.
