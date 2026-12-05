@@ -52,12 +52,12 @@ internal static class AccountDeletionTests
         foreach (string lang in new[] { "en", "el", "cs" })
         {
             UiText.Language=lang;
-            using(var f=new AccountDeletionReview(()=>d,"a"))
+            using(var f=new AccountDeletionReview(()=>d,"a", include => { throw new InvalidOperationException("Unexpected deletion"); }))
             {
                 f.Show(); Application.DoEvents();
                 var pager=Find<PagedGridPanel>(f,"AccountReferences"); var grid=pager.Grid;
-                Check(pager.ItemCount==38 && pager.PageCount>1 && !Find<Button>(f,"ConfirmAccountDeletion").Enabled &&
-                    f.Text.Contains("QA Bank") && Find<Label>(f,"AccountDeletionSummary").Text.Contains("37"), lang+" shows the exact blocker count plus one optional default");
+                Check(pager.ItemCount==38 && pager.PageCount>1 && Find<Button>(f,"ConfirmAccountDeletion").Enabled &&
+                    f.Text.Contains("QA Bank") && Find<Label>(f,"AccountDeletionSummary").Text.Contains("37"), lang+" shows the exact deletion count plus one optional default");
                 var ids=new HashSet<string>(); var lines=new List<string>();
                 for(int page=0;page<pager.PageCount;page++)
                 {
@@ -69,6 +69,10 @@ internal static class AccountDeletionTests
                         var line=Find<TextBox>(f,"ReferenceDetails").Text;
                         if (!line.EndsWith("ID: "+id.Substring(2),StringComparison.Ordinal))
                             throw new Exception("Selected "+id+" but detail was "+line);
+                        string path = row.Cells["location"].Value.ToString();
+                        string tab = id == "b:bill" ? "Accounts & bills" : "Daily expenses";
+                        if (!path.StartsWith(UiText.Get(tab) + " → ") || !line.Contains(path))
+                            throw new Exception("Missing editing path for " + id);
                         lines.Add(line);
                         if (id=="e:e0")
                         {
@@ -88,7 +92,7 @@ internal static class AccountDeletionTests
                     pager.PageIndex=page;
                     marked |= grid.Rows.Cast<DataGridViewRow>().Any(row=>(string)row.Tag=="e:e0" && (bool)row.Cells[0].Value);
                 }
-                Check(marked && !Find<Button>(f,"ConfirmAccountDeletion").Enabled && BudgetStore.Serialize(d)==before,lang+" review marks survive paging while the budget and delete guard stay intact");
+                Check(marked && Find<Button>(f,"ConfirmAccountDeletion").Enabled && BudgetStore.Serialize(d)==before,lang+" review marks survive paging without changing the budget");
                 f.Close();
             }
         }
@@ -106,6 +110,65 @@ internal static class AccountDeletionTests
         }
         if(failure!=null) throw failure;
     }
+    private static void DepositConflict()
+    {
+        var d = Sample();
+        Ledger.SaveTransfer(d, null, d.TermDeposits[0], d.Accounts[1], new DateTime(2026,2,1), null, 20, 20, "Other withdrawal", 0);
+        string before = BudgetStore.Serialize(d);
+        try { Ledger.DeleteAccount(d, "a", true); throw new Exception("Unfunded withdrawal accepted"); }
+        catch (BudgetException ex) { Check(ex.Message.Contains("Term") && ex.Message.Contains("2026-02-01"), "a deposit conflict identifies the deposit and the affected date"); }
+        Check(before == BudgetStore.Serialize(d), "a conflicting cascade makes no partial changes");
+        using (var review = new AccountDeletionReview(() => d, "a", include => { }))
+        {
+            Check(!Find<Button>(review, "ConfirmAccountDeletion").Enabled &&
+                Find<Label>(review, "AccountDeletionSummary").Text.Contains("Search all history"),
+                "the popup explains where to resolve a deposit conflict before enabling deletion");
+        }
+    }
+
+    private static void BulkDelete(string path)
+    {
+        var d = Sample();
+        var unrelated = d.Accounts[1];
+        var cat = d.Categories[0].Id;
+        d.PlannedExpenses.Add(new PlannedExpense { Id="keep-plan", AccountId=unrelated.Id, CategoryId=cat, Amount=22, Description="Keep plan", DueDate="2027-01-01" });
+        d.Templates.Add(new QuickEntryTemplate { Id="keep-template", AccountId=unrelated.Id, Kind="Income", Name="Keep template", Description="" });
+        d.Bills.Add(new RecurringBill { Id="keep-bill", AccountId=unrelated.Id, Name="Keep bill", Amount=40, CategoryId=cat, Icon="Home", AnchorDate="2027-01-01", Unit="Months", Interval=1 });
+        d.Payees.Add(new PayeeProfile { Id="keep-payee", Name="Other shop", DefaultAccountId=unrelated.Id });
+        var store = new BudgetStore(path);
+        store.Save(d);
+        using (var main = new MainForm(store, d, false))
+        {
+            main.Show(); Application.DoEvents();
+            Modal(() => typeof(MainForm).GetMethod("AccountEditor", BindingFlags.Instance|BindingFlags.NonPublic)
+                .Invoke(main, new object[]{ main.Data.Accounts[0] }), editor => {
+                Modal(Find<Button>(editor, "ReviewAccountDeletion").PerformClick, review => {
+                    var remove = Find<Button>(review, "ConfirmAccountDeletion");
+                    Check(remove.Text == UiText.Get("Delete account and all linked records") &&
+                        review.AcceptButton == review.CancelButton, "bulk deletion has an explicit button and Close is the default");
+                    main.Commit(copy => copy.Entries.Add(new Entry { Id="later", AccountId="a", Kind="Income", Description="New posting", Date="2026-01-01", Amount=10, RateToCzk=1 }));
+                    remove.PerformClick();
+                    Check(main.Data.Accounts.Count == 2 && Find<Label>(review, "AccountDeletionSummary").Text.Contains("38") &&
+                        Find<PagedGridPanel>(review, "AccountReferences").ItemCount == 39,
+                        "a changed budget redisplays the current records before accepting deletion");
+                    remove.PerformClick();
+                });
+            });
+        }
+        var after = store.Load();
+        Check(after.Accounts.Single().Id == "b" && after.Entries.Single().Id == "outside" &&
+            after.Bills.Single().Id == "keep-bill" && after.PlannedExpenses.Single().Id == "keep-plan" &&
+            after.Templates.Single().Id == "keep-template", "one click removes exactly the listed account, entries, schedules, plans and templates");
+        Check(after.Payees.Single(p => p.Id == "shop").DefaultAccountId == null &&
+            after.Payees.Single(p => p.Id == "shop").DefaultCategoryId == cat &&
+            after.Payees.Single(p => p.Id == "keep-payee").DefaultAccountId == "b",
+            "payee profiles survive and only the deleted account defaults are cleared");
+        Check(after.TermDeposits.Single().Id == "td" && Ledger.Balance(after, "td", new DateTime(2026,12,31)) == 0 &&
+            Ledger.Balance(after, "b", new DateTime(2026,12,31)) == 20, "transfer reversals persist without removing the counterparty");
+        var backups = Directory.GetFiles(Path.Combine(path, "Backups"), "*.json");
+        Check(backups.Any(f => BudgetStore.ReadBackup(f).Entries.Any(e => e.Id == "later")), "the automatic backup includes the state immediately before bulk deletion");
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -114,6 +177,8 @@ internal static class AccountDeletionTests
         {
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             var d=Sample(); ReadList(d); UiText.Language="en";
+            DepositConflict();
+            BulkDelete(Path.Combine(path, "Bulk"));
             var store=new BudgetStore(path);
             using(var main=new MainForm(store,d,false))
             {
@@ -122,7 +187,7 @@ internal static class AccountDeletionTests
                     .Invoke(main,new object[]{ main.Data.Accounts[0] });
                 Modal(edit, editor=>{
                     Modal(Find<Button>(editor,"ReviewAccountDeletion").PerformClick, list=>{
-                        Check(list is AccountDeletionReview && !Find<Button>(list,"ConfirmAccountDeletion").Enabled,"the account card opens the guarded list before confirmation");
+                        Check(list is AccountDeletionReview && Find<Button>(list,"ConfirmAccountDeletion").Enabled,"the account card opens the guarded list before confirmation");
                         list.CancelButton.PerformClick();
                     });
                     Check(editor.Visible && main.Data.Accounts.Count==2,"closing the review returns to the account editor"); editor.CancelButton.PerformClick();

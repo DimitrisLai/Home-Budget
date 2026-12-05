@@ -14,29 +14,34 @@ namespace BudgetDesk
         private readonly Label summary = Theme.Label("", 11, true, Theme.Ink);
         private readonly TextBox detail = new TextBox();
         private readonly Button remove = Theme.Button(UiText.Get("Delete account"), false);
-        private readonly Timer refresh = new Timer { Interval = 750 };
+        private readonly Action<bool> delete;
+        private bool includesRecords;
         private readonly Dictionary<string, GridItem> byKey = new Dictionary<string, GridItem>();
         private readonly Dictionary<string, string> details = new Dictionary<string, string>();
         private BudgetData displayed;
 
-        internal AccountDeletionReview(Func<BudgetData> current, string accountId)
+        internal AccountDeletionReview(Func<BudgetData> current, string accountId, Action<bool> delete)
         {
             this.current = current;
             this.accountId = accountId;
+            this.delete = delete;
             Name = "AccountDeletionReview";
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
             MinimizeBox = false;
-            MinimumSize = new Size(640, 440);
-            Size = new Size(920, 550);
+            MinimumSize = new Size(780, 480);
+            Size = new Size(990, 580);
             BackColor = Theme.Surface;
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             Controls.Add(layout);
             summary.Name = "AccountDeletionSummary";
+            summary.AutoSize = true;
+            summary.Margin = new Padding(0, 0, 0, 8);
             layout.Controls.Add(summary, 0, 0);
             var grid = pager.Grid;
             grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "seen", HeaderText = UiText.Get("Reviewed"),
@@ -45,6 +50,7 @@ namespace BudgetDesk
             Theme.Column(grid, "date", UiText.Get("Date / time"), 22);
             Theme.Column(grid, "item", UiText.Get("Description"), 34);
             Theme.Column(grid, "amount", UiText.Get("Amount"), 22);
+            Theme.Column(grid, "location", UiText.Get("Where to edit"), 32);
             grid.CellContentClick += delegate(object sender, DataGridViewCellEventArgs e) {
                 if (e.ColumnIndex == 0 && e.RowIndex >= 0) Toggle(grid.Rows[e.RowIndex]);
             };
@@ -67,20 +73,24 @@ namespace BudgetDesk
             var close = Theme.Button(UiText.Get("Close"), false);
             close.DialogResult = DialogResult.Cancel; CancelButton = close; AcceptButton = close;
             remove.Name = "ConfirmAccountDeletion"; remove.ForeColor = Theme.Red;
+            remove.AutoSize = true;
             remove.Click += delegate {
-                if (current() != displayed) { Reload(); return; }
-                if (remove.Enabled) DialogResult = DialogResult.OK;
+                if (current() != displayed)
+                {
+                    Reload();
+                    if (DialogResult == DialogResult.None) summary.Text = UiText.Get("The budget changed. Review the updated list before deleting.") + Environment.NewLine + summary.Text;
+                    return;
+                }
+                try
+                {
+                    delete(includesRecords);
+                    DialogResult = DialogResult.OK;
+                }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, UiText.Get("Please check"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
             };
             buttons.Controls.Add(close); buttons.Controls.Add(remove); layout.Controls.Add(buttons, 0, 3);
+            Shown += delegate { close.Focus(); };
             Reload();
-            refresh.Tick += delegate { if (current() != displayed) Reload(); };
-            refresh.Start();
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) refresh.Dispose();
-            base.Dispose(disposing);
         }
 
         private void Toggle(DataGridViewRow row)
@@ -104,7 +114,8 @@ namespace BudgetDesk
         private void Reload()
         {
             displayed = current();
-            var account = displayed.Accounts.First(a => a.Id == accountId);
+            var account = displayed.Accounts.FirstOrDefault(a => a.Id == accountId);
+            if (account == null) { DialogResult = DialogResult.Cancel; return; }
             var links = new AccountReferences(displayed, accountId);
             var accounts = displayed.AllAccounts.ToDictionary(a => a.Id);
             var categories = displayed.Categories.ToDictionary(c => c.Id, c => c.DisplayName);
@@ -132,13 +143,13 @@ namespace BudgetDesk
             {
                 string code = b.PurchaseCurrency ?? account.Currency;
                 Add(rows, "b", b.Id, UiText.Get("Recurring payments"), Ledger.Iso(Ledger.DueDate(b)), b.DueTime,
-                    Join(b.Name, b.Enabled ? "" : UiText.Get("Paused"), category(b.CategoryId)), Theme.MoneyText(b.Amount,code), b.Amount, "Accounts & bills");
+                    Join(b.Name, b.Enabled ? "" : UiText.Get("Paused"), category(b.CategoryId)), Theme.MoneyText(b.Amount,code), b.Amount, "Recurring payments");
             }
             foreach (var p in links.Plans.OrderBy(p => p.DueDate, StringComparer.Ordinal))
             {
                 string code = p.PurchaseCurrency ?? account.Currency;
                 Add(rows, "p", p.Id, UiText.Get("Planned expenses"), p.DueDate, p.DueTime, Join(p.Description, category(p.CategoryId)),
-                    Theme.MoneyText(p.Amount,code), p.Amount, "Planned expenses");
+                    Theme.MoneyText(p.Amount,code), p.Amount, "Future / planned");
             }
             foreach (var t in links.Templates.OrderBy(t => t.Name, UiText.Comparer))
             {
@@ -155,12 +166,18 @@ namespace BudgetDesk
                 byKey.Add(row.Id, row);
             }
             Text = UiText.Get("Delete account") + " · " + account.Name;
-            string header = links.BlockingCount > 0
-                ? UiText.Format("{0} linked records. Reassign or remove each one before deleting this account.", links.BlockingCount)
-                : UiText.Format("Delete {0} and its opening balance of {1}?", account.Name, Theme.MoneyText(account.OpeningBalance, account.Currency));
+            includesRecords = links.BlockingCount > 0;
+            string opening = Theme.MoneyText(account.OpeningBalance, account.Currency);
+            string header = includesRecords
+                ? UiText.Format("Delete {0}, its opening balance of {1} and all {2} linked records?", account.Name, opening, links.BlockingCount)
+                : UiText.Format("Delete {0} and its opening balance of {1}?", account.Name, opening);
+            if (links.Entries.Any(e => e.Kind == "Transfer")) header += " " + UiText.Get("Removing transfers also reverses their effect on the other accounts.");
             if (links.Defaults.Count > 0) header += " " + UiText.Format("Payee defaults cleared on deletion: {0}.", links.Defaults.Count);
-            summary.Text = header + (rows.Count > 0 ? Environment.NewLine + UiText.Get("Select a row for details. Checkboxes only mark what you have reviewed.") : "");
-            remove.Enabled = links.BlockingCount == 0;
+            if (rows.Count > 0) header += Environment.NewLine + UiText.Get("Select a row for details. Checkboxes only mark what you have reviewed.");
+            string problem = includesRecords ? Ledger.DepositBalanceError(displayed, accountId) : null;
+            summary.Text = problem == null ? header : header + Environment.NewLine + problem;
+            remove.Text = UiText.Get(includesRecords ? "Delete account and all linked records" : "Delete account");
+            remove.Enabled = problem == null;
             pager.SetRows(rows, false);
             ShowDetail();
         }
@@ -170,11 +187,16 @@ namespace BudgetDesk
         {
             string key = prefix + ":" + id;
             string when = date == null ? "—" : Ledger.DateLabel(date, time);
-            rows.Add(new GridItem(key, false, kind, when, String.IsNullOrWhiteSpace(name) ? "—" : name, money) {
-                SortKeys = new object[] { false, kind, date == null ? DateTime.MinValue : Ledger.Moment(date,time), name, amount }
+            string tab = location == "Recurring payments" ? "Accounts & bills" : "Daily expenses";
+            string path = UiText.Get(tab) + " → " + UiText.Get(location);
+            rows.Add(new GridItem(key, false, kind, when, String.IsNullOrWhiteSpace(name) ? "—" : name, money, path) {
+                SortKeys = new object[] { false, kind, date == null ? DateTime.MinValue : Ledger.Moment(date,time), name, amount, path }
             });
+            string action = UiText.Get("Delete");
+            if (location == "Recurring payments") action = UiText.Get("Open the payment card") + " → " + UiText.Get("Delete schedule");
+            if (location == "Payees") action = UiText.Get("Edit") + " → " + UiText.Get("Default account");
             details.Add(key, Join(kind, when, name, money) + Environment.NewLine +
-                UiText.Get("Where to edit") + ": " + UiText.Get(location) + "    ·    ID: " + id);
+                UiText.Get("Where to edit") + ": " + path + " → " + action + "    ·    ID: " + id);
         }
     }
 }

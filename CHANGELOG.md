@@ -1,4 +1,9 @@
-# Budget Desk version history
+# Budget Desk — changelog
+
+## 2.026 Final · December 2026
+
+- Shipped the year-end edition with an itemized account-deletion review, editing paths and one-click removal of linked records. Transfer reversals and payee defaults are included in the review.
+- Included the three offline guides and a first-quarter 2027 ideas file.
 
 ## 1.4.1 · Windows test build
 

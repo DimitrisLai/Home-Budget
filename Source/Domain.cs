@@ -196,7 +196,7 @@ namespace BudgetDesk
 
         internal AccountReferences(BudgetData data, string id)
         {
-            Entries = data.Entries.Where(e => e.AccountId == id || e.ToAccountId == id).ToList();
+            Entries = data.Entries.Where(e => e.AccountId == id || (e.Kind == "Transfer" && e.ToAccountId == id)).ToList();
             Bills = data.Bills.Where(b => b.AccountId == id).ToList();
             Plans = data.PlannedExpenses.Where(p => p.AccountId == id).ToList();
             Templates = data.Templates.Where(t => t.AccountId == id).ToList();
@@ -366,7 +366,8 @@ namespace BudgetDesk
                 if (!String.IsNullOrEmpty(e.ScheduledDate)) Moment(e.ScheduledDate, e.ScheduledTime);
                 if (!String.IsNullOrEmpty(e.PlanId)) Require(e.Kind == "Expense" && !String.IsNullOrEmpty(e.ScheduledDate), "A recorded one-off plan must be an expense with its original due date.");
             }
-            ValidateDepositBalances(d);
+            string depositError = DepositBalanceError(d, null);
+            Require(depositError == null, depositError);
             foreach (PlannedExpense p in d.PlannedExpenses)
             {
                 ValidateColor(p.ColorIndex);
@@ -543,11 +544,12 @@ namespace BudgetDesk
         { return accounts.Sum(a => ToBase(d, balances[a.Id], a.Currency)); }
 
         // Equal timestamps are simultaneous. A backdated correction must still cover every later withdrawal.
-        static void ValidateDepositBalances(BudgetData d)
+        internal static string DepositBalanceError(BudgetData d, string excludingAccount)
         {
-            if (d.TermDeposits.Count == 0) return;
+            if (d.TermDeposits.Count == 0) return null;
             var balances = d.TermDeposits.ToDictionary(x => x.Id, x => x.OpeningBalance);
             var transfers = d.Entries.Where(e => e.Kind == "Transfer" &&
+                e.AccountId != excludingAccount && e.ToAccountId != excludingAccount &&
                 (balances.ContainsKey(e.AccountId) || balances.ContainsKey(e.ToAccountId)));
             foreach (var moment in transfers.GroupBy(e => e.Date + " " + e.Time).OrderBy(group => group.Key, StringComparer.Ordinal))
             {
@@ -559,8 +561,15 @@ namespace BudgetDesk
                     balances[id] += outgoing ? -entry.Amount : entry.ReceivedAmount;
                     touched.Add(id);
                 }
-                Require(touched.All(id => balances[id] >= 0), "A term deposit cannot have a negative balance.");
+                string overdrawn = touched.FirstOrDefault(id => balances[id] < 0);
+                if (overdrawn != null)
+                {
+                    if (excludingAccount == null) return "A term deposit cannot have a negative balance.";
+                    return UiText.Format("Deleting these transfers would overdraw {0} on {1}. Review its transfers in Daily expenses → Search all history.",
+                        d.TermDeposits.First(t => t.Id == overdrawn).Name, moment.Key.Trim());
+                }
             }
+            return null;
         }
 
         public static decimal TermDepositTotal(BudgetData d, DateTime date)
@@ -742,8 +751,30 @@ namespace BudgetDesk
         { Require(d.Bills.Count < ItemLimit, "You already have 20 recurring payments."); d.Bills.Add(b); }
         public static void DeleteAccount(BudgetData d, string id)
         {
+            DeleteAccount(d, id, false);
+        }
+
+        private static void RemoveListed<T>(List<T> records, List<T> listed)
+        {
+            if (listed.Count == 0) return;
+            var selected = new HashSet<T>(listed);
+            records.RemoveAll(selected.Contains);
+        }
+
+        internal static void DeleteAccount(BudgetData d, string id, bool includeLinkedRecords)
+        {
+            Require(d.Accounts.Any(a => a.Id == id), "Select an account first.");
             var links = new AccountReferences(d, id);
-            Require(links.BlockingCount == 0, "This account has entries, payments, plans or templates. Reassign or remove those first.");
+            Require(includeLinkedRecords || links.BlockingCount == 0, "This account has entries, payments, plans or templates. Reassign or remove those first.");
+            if (includeLinkedRecords)
+            {
+                string problem = DepositBalanceError(d, id);
+                Require(problem == null, problem);
+                RemoveListed(d.Entries, links.Entries);
+                RemoveListed(d.Bills, links.Bills);
+                RemoveListed(d.PlannedExpenses, links.Plans);
+                RemoveListed(d.Templates, links.Templates);
+            }
             foreach (PayeeProfile profile in links.Defaults) profile.DefaultAccountId = null;
             d.Accounts.RemoveAll(a => a.Id == id);
         }

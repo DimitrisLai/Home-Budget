@@ -260,7 +260,7 @@ namespace BudgetDesk
             UiText.Language = Data.Language; Theme.Dark = Data.Appearance == "dark";
             refreshPageLayout = null; currentPage = null;
             if (Controls.Count > 0) Controls[0].Dispose();
-            Text = "Budget Desk 1.4.1" + (demo ? UiText.Get("  |  DEMO DATA") : "");
+            Text = "Budget Desk 2.026 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
             BackColor = Theme.Canvas;
             Font = Theme.Font(10, false); ForeColor = Theme.Ink; AutoScaleMode = AutoScaleMode.Dpi;
             TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(26, 8, 26, 8), Margin = new Padding(0) };
@@ -1090,10 +1090,11 @@ namespace BudgetDesk
                 if (existing != null)
                 {
                     Button remove = f.AuxiliaryButton(UiText.Get("Delete account"), delegate {
-                        using (var review = new AccountDeletionReview(() => Data, existing.Id))
+                        using (var review = new AccountDeletionReview(() => Data, existing.Id,
+                            includeLinked => Commit(d => Ledger.DeleteAccount(d, existing.Id, includeLinked))))
                         {
                             if (review.ShowDialog(f) == DialogResult.OK)
-                                f.Run(delegate { Commit(d => Ledger.DeleteAccount(d, existing.Id)); });
+                                f.DialogResult = DialogResult.OK;
                         }
                     });
                     remove.Name = "ReviewAccountDeletion";

@@ -1,22 +1,26 @@
-# Budget Desk 1.4.0
+# BudgetDesk 2.026 Final
 
-An offline personal budget manager for Windows, created by Dimitris L.
+Track the money in your wallet, bank accounts and term deposits in one offline Windows app. Record a purchase in the currency on the receipt, see which bills are coming up, and check where your money went at the end of the month. Your budget stays in a local JSON file. Available in English, Greek and Czech.
 
-[Download BudgetDesk_v1.4.0_Windows.zip](https://github.com/DimitrisLai/Home-Budget/releases/download/v1.4.0/BudgetDesk_v1.4.0_Windows.zip) · [Releases and checksums](https://github.com/DimitrisLai/Home-Budget/releases)
+[![Download for Windows · 2.026 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/Home-Budget/releases/download/v2.26.0/BudgetDesk_v2.26.0_Windows.zip)
 
-## Account deletion preview · 1.4.1
+[Release notes and SHA-256 checksum](https://github.com/DimitrisLai/Home-Budget/releases/tag/v2.26.0) · [User manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
-Open an account card and choose **Delete account** for an itemized review of entries, recurring payments, plans, templates and payee defaults. Select a row for its details and editing location. Checkboxes track your review. See the offline manuals, page 15.
+**2.026 Final closes the 2026 release cycle.** Everyday use will guide the decision on one further major update in 2027. [First-quarter ideas (Greek)](BudgetDesk_Q1_2027.md)
+
+## Before you delete an account
+
+Open an account card and choose **Delete account** for an itemized review of entries, recurring payments, plans, templates and payee defaults. Each row shows its editing location. Close to handle records separately or choose **Delete account and all linked records** to remove them together. Checkboxes track your review. See the offline manuals, page 15.
 
 ## Start or update
 
 On Windows 10 or 11, extract the entire ZIP and open **BudgetDesk/BudgetDesk.exe**. The application uses .NET Framework 4.5 or later. The launch folder contains the executable, its configuration, **Manuals** and **Support**.
 
-To update, open the previous version, export a JSON backup in **Settings & backup**, then close the old window. Extract 1.4 into a new folder. Your normal budget opens from `%LOCALAPPDATA%\BudgetDesk\Data`. Earlier data migrates to schema 8. Existing budgets start with an empty term-deposit list. Saved item colors carry over. One-off plans retain their recording settings. Old transactions keep their original dates and values, with unknown times left blank. Keep the pre-update backup if you need to reopen your budget in an older version.
+To update, open the previous version, export a JSON backup in **Settings & backup**, then close the old window. Extract the new ZIP into a new folder. Your normal budget opens from `%LOCALAPPDATA%\BudgetDesk\Data`. Earlier data migrates to schema 8. Existing budgets start with an empty term-deposit list. Saved item colors carry over. One-off plans retain their recording settings. Old transactions keep their original dates and values, with unknown times left blank. Keep the pre-update backup if you need to reopen your budget in an older version.
 
 ## User manuals
 
-The three illustrated user guides work offline. Each has a linked contents page, thirteen chapters, a named color palette, examples and screenshots from its own interface language. Open a PDF for reading or printing, or the HTML edition for navigation. Both are included in **Manuals**.
+The three illustrated user guides work offline. Each has a linked contents page, chapters on the six tabs, backups and account deletion, a named color palette, examples and screenshots from its own interface language. Open a PDF for reading or printing, or the HTML edition for navigation. Both are included in **Manuals**.
 
 - English · [PDF](Manuals/English.pdf) · [HTML](Manuals/English.html)
 - Česky · [PDF](Manuals/Cesky.pdf) · [HTML](Manuals/Cesky.html)
@@ -37,7 +41,7 @@ The three illustrated user guides work offline. Each has a linked contents page,
 
 ## Try a separate budget
 
-In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. The numbered [Greek checklist](WINDOWS-CHECKLIST-EL.md) includes expected balances and acceptance checks through 1.4. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
+In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. The numbered [Greek checklist](WINDOWS-CHECKLIST-EL.md) includes expected balances and acceptance checks through account deletion. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
 
 ## Build and verification
 
