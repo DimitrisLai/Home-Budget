@@ -4,6 +4,12 @@ Track the money in your wallet, bank accounts and term deposits in one offline W
 
 [![Download for Windows · 2.026 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/Home-Budget/releases/download/v2.26.0/BudgetDesk_v2.26.0_Windows.zip)
 
+[![Windows build · passed](https://img.shields.io/badge/Windows_build-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
+[![Windows tests · 344 passed](https://img.shields.io/badge/Windows_tests-344_passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
+[![Account deletion · 36 passed](https://img.shields.io/badge/Account_deletion-36_passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
+[![Term deposits · 37 passed](https://img.shields.io/badge/Term_deposits-37_passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
+[![ZIP and SHA-256 · verified](https://img.shields.io/badge/ZIP_and_SHA--256-verified-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145860171465)
+
 [Release notes and SHA-256 checksum](https://github.com/DimitrisLai/Home-Budget/releases/tag/v2.26.0) · [User manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
 **2.026 Final closes the 2026 release cycle.** Everyday use will guide the decision on one further major update in 2027. [First-quarter ideas (Greek)](BudgetDesk_Q1_2027.md)
@@ -44,6 +50,17 @@ The three illustrated user guides work offline. Each has a linked contents page,
 In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. The numbered [Greek checklist](WINDOWS-CHECKLIST-EL.md) includes expected balances and acceptance checks through account deletion. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
 
 ## Build and verification
+
+The 2.026 Final build passed **344 checks across 16 suites** on Windows Server 2022. The ZIP includes the suite logs, covering the following areas.
+
+| Tested area | Checks |
+| --- | ---: |
+| Accounting, term deposits and account deletion | 108 |
+| Quick entry, search, savings goals and split purchases | 77 |
+| Annual plans and version-specific feature regressions | 100 |
+| Interface, layout, resizing, account refresh and ordering | 53 |
+| Framework compatibility and application startup | 6 |
+
 
 The repository includes C# source, Windows launchers and the native test suites. **Rebuild-Windows.cmd** builds locally. The Windows release workflow compiles the app, exercises its accounting, compatibility, interface and startup, and checks the archive before publication. The ZIP includes the run results under **Support/Tests/Windows-CI-*.txt** and a file-by-file SHA-256 manifest in **Support**. The open feature ideas are included in **Support/IDEAS.md**.
 
