@@ -65,7 +65,11 @@ internal static class AccountDeletionTests
                     foreach(DataGridViewRow row in grid.Rows)
                     {
                         grid.CurrentCell=row.Cells[1]; string id=(string)row.Tag;
-                        ids.Add(id); lines.Add(Find<TextBox>(f,"ReferenceDetails").Text);
+                        ids.Add(id);
+                        var line=Find<TextBox>(f,"ReferenceDetails").Text;
+                        if (!line.EndsWith("ID: "+id.Substring(2),StringComparison.Ordinal))
+                            throw new Exception("Selected "+id+" but detail was "+line);
+                        lines.Add(line);
                         if (id=="e:e0")
                         {
                             typeof(DataGridView).GetMethod("OnCellContentClick",BindingFlags.Instance|BindingFlags.NonPublic)
@@ -73,10 +77,11 @@ internal static class AccountDeletionTests
                         }
                     }
                 }
-                Check(ids.Count==38 && !ids.Contains("e:outside") && lines.Any(x=>x.Contains("QA Bank → Term")) &&
-                    lines.Any(x=>x.Contains("Term → QA Bank")) && lines.Any(x=>x.Contains("Coffee") && x.Contains(UiText.Get("Amount entered on use"))) &&
-                    lines.Any(x=>x.Contains("Rent") && x.Contains(UiText.Get("Paused"))) && lines.Any(x=>x.Contains("Plumber")) &&
-                    lines.Any(x=>x.Contains("ID: e0") && x.Contains(" + ")),lang+" shows every independently identifiable item, split, paused schedule, plan, variable template and term transfer");
+                Check(ids.Count==38 && !ids.Contains("e:outside"),lang+" all pages contain each related item once");
+                Check(lines.Any(x=>x.Contains("QA Bank → Term")) && lines.Any(x=>x.Contains("Term → QA Bank")),lang+" shows both actual transfer directions");
+                Check(lines.Any(x=>x.Contains("Coffee") && x.Contains(UiText.Get("Amount entered on use"))),lang+" identifies a template with a variable amount");
+                Check(lines.Any(x=>x.Contains("Rent") && x.Contains(UiText.Get("Paused"))) && lines.Any(x=>x.Contains("Plumber")),lang+" identifies the paused bill and named plan");
+                Check(lines.Any(x=>x.Contains("ID: e0") && x.Contains(" + ")),lang+" includes the split purchase identifier and both categories");
                 bool marked=false;
                 for(int page=0;page<pager.PageCount;page++)
                 {

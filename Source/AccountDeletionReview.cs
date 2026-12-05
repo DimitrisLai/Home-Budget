@@ -55,7 +55,7 @@ namespace BudgetDesk
             };
             pager.PageChanged += delegate { ShowDetail(); };
             grid.CellClick += delegate { ShowDetail(); };
-            grid.SelectionChanged += delegate { ShowDetail(); };
+            grid.CurrentCellChanged += delegate { ShowDetail(); };
             layout.Controls.Add(pager, 0, 1);
             detail.Name = "ReferenceDetails";
             detail.AccessibleName = UiText.Get("Details");
