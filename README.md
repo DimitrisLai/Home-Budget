@@ -2,15 +2,15 @@
 
 Track the money in your wallet, bank accounts and term deposits in one offline Windows app. Record a purchase in the currency on the receipt, see which bills are coming up, and check where your money went at the end of the month. Your budget stays in a local JSON file. Available in English, Greek and Czech.
 
-[![Download for Windows · 2.026 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/Home-Budget/releases/download/v2.26.0/BudgetDesk_v2.26.0_Windows.zip)
+[![Download for Windows · 2.026 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.0/BudgetDesk_v2.26.0_Windows.zip)
 
-[![Windows build · passed](https://img.shields.io/badge/Windows_build-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
-[![Windows tests · 344 passed](https://img.shields.io/badge/Windows_tests-344_passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
-[![Account deletion · 36 passed](https://img.shields.io/badge/Account_deletion-36_passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
-[![Term deposits · 37 passed](https://img.shields.io/badge/Term_deposits-37_passed-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145859779624)
-[![ZIP and SHA-256 · verified](https://img.shields.io/badge/ZIP_and_SHA--256-verified-237647?style=flat-square)](https://github.com/DimitrisLai/Home-Budget/actions/runs/47579144854/job/145860171465)
+[![Windows build · passed](https://img.shields.io/badge/Windows_build-passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
+[![Windows tests · 344 passed](https://img.shields.io/badge/Windows_tests-344_passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
+[![Account deletion · 36 passed](https://img.shields.io/badge/Account_deletion-36_passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
+[![Term deposits · 37 passed](https://img.shields.io/badge/Term_deposits-37_passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
+[![ZIP and SHA-256 · verified](https://img.shields.io/badge/ZIP_and_SHA--256-verified-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145860171465)
 
-[Release notes and SHA-256 checksum](https://github.com/DimitrisLai/Home-Budget/releases/tag/v2.26.0) · [User manuals](#user-manuals) · [Windows checks](#build-and-verification)
+[Release notes and SHA-256 checksum](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.0) · [User manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
 **2.026 Final closes the 2026 release cycle.** Everyday use will guide the decision on one further major update in 2027. [First-quarter ideas (Greek)](BudgetDesk_Q1_2027.md)
 
