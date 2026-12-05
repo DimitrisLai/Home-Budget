@@ -260,7 +260,7 @@ namespace BudgetDesk
             UiText.Language = Data.Language; Theme.Dark = Data.Appearance == "dark";
             refreshPageLayout = null; currentPage = null;
             if (Controls.Count > 0) Controls[0].Dispose();
-            Text = "Budget Desk 1.4.0" + (demo ? UiText.Get("  |  DEMO DATA") : "");
+            Text = "Budget Desk 1.4.1" + (demo ? UiText.Get("  |  DEMO DATA") : "");
             BackColor = Theme.Canvas;
             Font = Theme.Font(10, false); ForeColor = Theme.Ink; AutoScaleMode = AutoScaleMode.Dpi;
             TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(26, 8, 26, 8), Margin = new Padding(0) };
@@ -1076,7 +1076,7 @@ namespace BudgetDesk
                 TextBox name = Theme.Text(existing == null ? "" : existing.Name); name.MaxLength = 60;
                 ComboBox icon = Icons.Picker(existing == null ? "Bank" : existing.Icon);
                 ComboBox currency = Strings(Ledger.Currencies, existing == null ? Data.BaseCurrency : existing.Currency);
-                currency.Enabled = existing == null || !Data.Entries.Any(e => e.AccountId == existing.Id || e.ToAccountId == existing.Id) && !Data.Bills.Any(b => b.AccountId == existing.Id) && !Data.PlannedExpenses.Any(p => p.AccountId == existing.Id) && !Data.Templates.Any(t => t.AccountId == existing.Id);
+                currency.Enabled = existing == null || new AccountReferences(Data, existing.Id).BlockingCount == 0;
                 NumericUpDown balance = Theme.Money(existing == null ? 0 : existing.OpeningBalance);
                 DateTimePicker date = DatePicker(existing == null ? DateTime.Today : Ledger.Day(existing.OpeningDate)); date.MaxDate = DateTime.Today;
                 NumericUpDown rate = Theme.Money(1); rate.DecimalPlaces = 6; rate.Minimum = 0; rate.Maximum = 1000000m;
@@ -1087,10 +1087,18 @@ namespace BudgetDesk
                 f.Field(UiText.Get("Account name"), name); f.Field(UiText.Get("Display position"), position); f.Field(UiText.Get("Icon"), icon);
                 var color = f.ColorField(existing == null ? 0 : existing.ColorIndex);
                 f.Field(UiText.Get("Currency"), currency); f.Field(UiText.Get("Opening balance"), balance); f.Field(UiText.Get("Starting date"), date); f.Field(UiText.Get("1 currency unit = CZK"), rate);
-                if (existing != null) f.ExtraButton(UiText.Get("Delete account"), delegate {
-                    if (!Confirm(UiText.Get("Delete ") + existing.Name + UiText.Get("? This is allowed only when it has no entries, bills or plans."))) throw new BudgetException(UiText.Get("Account kept."));
-                    Commit(d => Ledger.DeleteAccount(d, existing.Id));
-                });
+                if (existing != null)
+                {
+                    Button remove = f.AuxiliaryButton(UiText.Get("Delete account"), delegate {
+                        using (var review = new AccountDeletionReview(() => Data, existing.Id))
+                        {
+                            if (review.ShowDialog(f) == DialogResult.OK)
+                                f.Run(delegate { Commit(d => Ledger.DeleteAccount(d, existing.Id)); });
+                        }
+                    });
+                    remove.Name = "ReviewAccountDeletion";
+                    remove.ForeColor = Theme.Red;
+                }
                 f.Finish(delegate {
                     Ledger.Require(rate.Value > 0, UiText.Get("Enter a positive exchange rate. Example: if one EUR is worth 25 CZK, enter 25."));
                     Commit(d => {

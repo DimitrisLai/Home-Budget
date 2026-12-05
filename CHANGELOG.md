@@ -1,5 +1,10 @@
 # Budget Desk version history
 
+## 1.4.1 · Windows test build
+
+- Review every linked record before deleting an account, including optional payee defaults and the opening balance. Review checkboxes are local to the dialog.
+
+
 ## 1.4.0 — 24 November 2026
 
 - Added a term-deposit tab beside accounts, with a required maturity date, currency, opening balance and item color. Bank-funded deposits create a single transfer. Pre-existing deposits can start from a separate opening balance.

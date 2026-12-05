@@ -185,6 +185,25 @@ namespace BudgetDesk
         }
     }
 
+    internal sealed class AccountReferences
+    {
+        internal readonly List<Entry> Entries;
+        internal readonly List<RecurringBill> Bills;
+        internal readonly List<PlannedExpense> Plans;
+        internal readonly List<QuickEntryTemplate> Templates;
+        internal readonly List<PayeeProfile> Defaults;
+        internal int BlockingCount { get { return Entries.Count + Bills.Count + Plans.Count + Templates.Count; } }
+
+        internal AccountReferences(BudgetData data, string id)
+        {
+            Entries = data.Entries.Where(e => e.AccountId == id || e.ToAccountId == id).ToList();
+            Bills = data.Bills.Where(b => b.AccountId == id).ToList();
+            Plans = data.PlannedExpenses.Where(p => p.AccountId == id).ToList();
+            Templates = data.Templates.Where(t => t.AccountId == id).ToList();
+            Defaults = data.Payees.Where(p => p.DefaultAccountId == id).ToList();
+        }
+    }
+
     public sealed class BudgetException : Exception
     {
         public BudgetException(string message) : base(UiText.Get(message)) { }
@@ -723,9 +742,9 @@ namespace BudgetDesk
         { Require(d.Bills.Count < ItemLimit, "You already have 20 recurring payments."); d.Bills.Add(b); }
         public static void DeleteAccount(BudgetData d, string id)
         {
-            Require(!d.Entries.Any(e => e.AccountId == id || e.ToAccountId == id) && !d.Bills.Any(b => b.AccountId == id) && !d.PlannedExpenses.Any(p => p.AccountId == id) && !d.Templates.Any(t => t.AccountId == id),
-                "This account has entries, payments, plans or templates. Reassign or remove those first.");
-            foreach (PayeeProfile p in d.Payees.Where(p => p.DefaultAccountId == id)) p.DefaultAccountId = null;
+            var links = new AccountReferences(d, id);
+            Require(links.BlockingCount == 0, "This account has entries, payments, plans or templates. Reassign or remove those first.");
+            foreach (PayeeProfile profile in links.Defaults) profile.DefaultAccountId = null;
             d.Accounts.RemoveAll(a => a.Id == id);
         }
         public static void DeleteCategory(BudgetData d, string id)

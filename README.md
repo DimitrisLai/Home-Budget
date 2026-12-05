@@ -4,6 +4,10 @@ An offline personal budget manager for Windows, created by Dimitris L.
 
 [Download BudgetDesk_v1.4.0_Windows.zip](https://github.com/DimitrisLai/Home-Budget/releases/download/v1.4.0/BudgetDesk_v1.4.0_Windows.zip) · [Releases and checksums](https://github.com/DimitrisLai/Home-Budget/releases)
 
+## Account deletion preview · 1.4.1
+
+Open an account card and choose **Delete account** for an itemized review of entries, recurring payments, plans, templates and payee defaults. Select a row for its details and editing location. Checkboxes track your review. See the offline manuals, page 15.
+
 ## Start or update
 
 On Windows 10 or 11, extract the entire ZIP and open **BudgetDesk/BudgetDesk.exe**. The application uses .NET Framework 4.5 or later. The launch folder contains the executable, its configuration, **Manuals** and **Support**.
